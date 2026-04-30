@@ -1,24 +1,22 @@
-//package com.myFullstackIbrahim.employee_managment.config;
-//
-//import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.context.annotation.Bean;
-//import org.springframework.context.annotation.Configuration;
-//import org.springframework.http.HttpMethod;
-//import org.springframework.security.authentication.AuthenticationManager;
-//import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
-//import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-//import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-//import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-//import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-//import org.springframework.security.core.userdetails.UserDetailsService;
-//import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-//import org.springframework.security.crypto.password.PasswordEncoder;
-//import org.springframework.security.web.SecurityFilterChain;
-//import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-//
-//@Configuration
-//@EnableWebSecurity
-//@EnableMethodSecurity
+package com.myFullstackIbrahim.employee_managment.config;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
 /// /Enables Spring Security for your app
 /// /
 /// /✔️ It tells Spring:
@@ -27,27 +25,31 @@
 /// /apply authentication & authorization rules
 /// /
 /// /💡 Without it → your security config won’t work
-//public class SecurityConfig {
-//    @Autowired
-//    private UserDetailsService userDetailService;
-//    @Autowired
+public class SecurityConfig {
+    @Autowired
+    private UserDetailsService userDetailService;
+
+    //    @Autowired
 //    private JwtAuthFilter jwtAuthFilter;
 //
-//    @Bean
-//    public PasswordEncoder passwordEncoder() {
-//        return new BCryptPasswordEncoder();
-//    }
-//
-//    @Bean
-//    public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager) throws Exception {
-//        http.cors(AbstractHttpConfigurer::disable)
-//                .csrf(AbstractHttpConfigurer::disable)
-//                .authorizeHttpRequests(auth -> {
-//                    auth.requestMatchers(
-//                                    "/auth/signup",
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        //public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager) throws Exception {
+        http.cors(AbstractHttpConfigurer::disable)
+                .csrf(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(
+                            "/employees",
+                            "/auth/signup"
 //                                    "/auth/login"
-//
-//                            ).permitAll()
+
+                    ).permitAll()
 //                            //get all
 //                            .requestMatchers(HttpMethod.GET, "/employees").hasAnyRole("ADMIN", "USER")//.authenticated();//necessary too
 //                            //get one
@@ -67,21 +69,21 @@
 //                            .requestMatchers(HttpMethod.PUT, "/employees/{employeeId}/leave-requestes/{leaveId}").hasAnyRole("ADMIN", "USER")
 //                            .anyRequest()
 //                            .authenticated()
-//
-//                    ;
-//                })
-////                .httpBasic(Customizer.withDefaults())//is necessary
+
+                    ;
+                })
+//                .httpBasic(Customizer.withDefaults())//is necessary
 //                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
 //                .authenticationManager(authenticationManager(http))
-//        ;
-//        return http.build();
-//
-//    }
-//
-//    @Bean
-//    AuthenticationManager authenticationManager(HttpSecurity http) throws Exception {
-//        var authBuilder = http.getSharedObject(AuthenticationManagerBuilder.class);
-//        authBuilder.userDetailsService(userDetailService).passwordEncoder(passwordEncoder());
-//        return authBuilder.build();
-//    }
-//}
+        ;
+        return http.build();
+
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(HttpSecurity http) throws Exception {
+        var authBuilder = http.getSharedObject(AuthenticationManagerBuilder.class);
+        authBuilder.userDetailsService(userDetailService).passwordEncoder(passwordEncoder());
+        return authBuilder.build();
+    }
+}

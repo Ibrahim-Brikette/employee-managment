@@ -26,6 +26,7 @@ public class UserAccount {
     private String password;
     @Column(name = "role", nullable = false, length = 50)
     private String role = "USER";
+    //    private String role = "USER";
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", unique = true, nullable = false)
     private Employee employee;
