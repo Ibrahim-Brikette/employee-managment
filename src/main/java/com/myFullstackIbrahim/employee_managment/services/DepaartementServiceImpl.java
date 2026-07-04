@@ -2,13 +2,17 @@ package com.myFullstackIbrahim.employee_managment.services;
 
 import com.myFullstackIbrahim.employee_managment.abstracts.DepartementService;
 import com.myFullstackIbrahim.employee_managment.dtos.DepartementCreate;
+import com.myFullstackIbrahim.employee_managment.dtos.PaginatedResponse;
 import com.myFullstackIbrahim.employee_managment.entities.Departement;
 import com.myFullstackIbrahim.employee_managment.repositories.DepartementRepo;
 import com.myFullstackIbrahim.employee_managment.shared.CustomResponseException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -17,8 +21,22 @@ public class DepaartementServiceImpl implements DepartementService {
     DepartementRepo departementRepo;
 
     @Override
-    public List<Departement> findAll() {
-        return departementRepo.findAll();
+    public PaginatedResponse<Departement> findAll(int page, int size, HttpServletRequest request) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Departement> departements = departementRepo.findAll(pageable);
+        String basedUrl = request.getRequestURL().toString();
+        return new PaginatedResponse(
+                departements.getContent(),
+                departements.getNumber(),
+                departements.getTotalPages(),
+                departements.getTotalElements(),
+                departements.hasNext(),
+                departements.hasPrevious(),
+                departements.hasNext() ? String.format("%s?page=%d&size=%d", basedUrl, page + 2, size) : null,
+                departements.hasPrevious() ? String.format("%s?page=%d&size=%d", basedUrl, page - 2, size) : null
+
+        );
+
     }
 
     @Override
@@ -53,7 +71,7 @@ public class DepaartementServiceImpl implements DepartementService {
     public void deleteOne(UUID depId) {
         Departement departement = departementRepo.findById(depId)
                 .orElseThrow(() -> CustomResponseException.ResourceNotFound("dpeartement with id" + depId + " not found"));
-        
+
         departementRepo.deleteById(departement.getId());
     }
 

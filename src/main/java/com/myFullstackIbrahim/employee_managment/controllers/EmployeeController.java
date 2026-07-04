@@ -1,18 +1,15 @@
 package com.myFullstackIbrahim.employee_managment.controllers;
 
 import com.myFullstackIbrahim.employee_managment.abstracts.EmployeeService;
-import com.myFullstackIbrahim.employee_managment.dtos.EmployeeCreate;
-import com.myFullstackIbrahim.employee_managment.dtos.EmployeeUpdate;
-import com.myFullstackIbrahim.employee_managment.dtos.LeaveRequestCreate;
-import com.myFullstackIbrahim.employee_managment.dtos.LeaveRequestUpdate;
+import com.myFullstackIbrahim.employee_managment.abstracts.LeaveRequestService;
+import com.myFullstackIbrahim.employee_managment.dtos.*;
 import com.myFullstackIbrahim.employee_managment.entities.Employee;
 import com.myFullstackIbrahim.employee_managment.entities.LeaveRequest;
-import com.myFullstackIbrahim.employee_managment.repositories.LeaveRequestRepo;
-import com.myFullstackIbrahim.employee_managment.services.LeaveRequestServiceImpl;
-import com.myFullstackIbrahim.employee_managment.shared.CustomResponseException;
 import com.myFullstackIbrahim.employee_managment.shared.GlobalResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -33,11 +30,13 @@ public class EmployeeController {
     private EmployeeService employeeService;
     * */
     @Autowired
-    LeaveRequestServiceImpl leaveRequestService;
-    @Autowired
-    LeaveRequestRepo leaveRequestRepo;
+    LeaveRequestService leaveRequestService;
 
-    ;
+
+    /// / repo directecly autowired in  a controller is a menace
+//    @Autowired
+//    LeaveRequestRepo leaveRequestRepo;
+//
 
     //constructor injection
     public EmployeeController(EmployeeService employeeService) {
@@ -46,9 +45,27 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public ResponseEntity<GlobalResponse<List<Employee>>> findAll() {
-
-        return new ResponseEntity<>(new GlobalResponse<>(employeeService.findAll()), HttpStatus.OK);
+    public ResponseEntity<GlobalResponse<PaginatedResponse<Employee>>> findAll(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "3") int size,
+            HttpServletRequest request
+    ) {
+        int zeroBased = page - 1;
+        Page<Employee> employees = employeeService.findAll(zeroBased, size);
+        String basedUrl = request.getRequestURL().toString();
+        String nextPageUrl = employees.hasNext() ? String.format("%s?page=%d&size=%d", basedUrl, zeroBased + 1, size) : null;
+        String previousPageUrl = employees.hasPrevious() ? String.format("%s?page=%d&size=%d", basedUrl, zeroBased - 1, size) : null;
+        PaginatedResponse paginatedResponse = new PaginatedResponse(
+                employees.getContent(),
+                employees.getNumber(),
+                employees.getTotalPages(),
+                employees.getTotalElements(),
+                employees.hasNext(),
+                employees.hasPrevious(),
+                nextPageUrl,
+                previousPageUrl
+        );
+        return new ResponseEntity<>(new GlobalResponse<>(paginatedResponse), HttpStatus.OK);
     }
 
     //    @GetMapping("/{employeeId}")
@@ -135,10 +152,8 @@ public class EmployeeController {
     }
 
     @GetMapping("/{employeeId}/leave-requests/{leaveId}")
-    public ResponseEntity<GlobalResponse<LeaveRequest>> findAllLeaveRequest(@PathVariable UUID employeeId, @PathVariable UUID leaveId) {
-        System.out.println("employeeId = " + employeeId);
-        System.out.println("leaveId = " + leaveId);
-        LeaveRequest leaveRequest = leaveRequestRepo.findByEmployeeIdAndId(employeeId, leaveId).orElseThrow(() -> CustomResponseException.ResourceNotFound("LeaveRequest with id " + leaveId + " not found"));
+    public ResponseEntity<GlobalResponse<LeaveRequest>> findALeaveRequest(@PathVariable UUID employeeId, @PathVariable UUID leaveId) {
+        LeaveRequest leaveRequest = leaveRequestService.findALeaveRequest(employeeId, leaveId);
         return new ResponseEntity<>(new GlobalResponse<>(leaveRequest), HttpStatus.OK);
     }
 

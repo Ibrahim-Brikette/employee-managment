@@ -14,11 +14,10 @@ public interface UserAccountRepo extends JpaRepository<UserAccount, UUID> {
     Optional<UserAccount> findByUsername(String username);
 
     @Query("""
-                SELECT count(u) > 0 FROM UserAccount u WHERE
-             u.username = :username AND
-             u.employee.id = :employeeId
+            SELECT count(u) > 0 FROM UserAccount u WHERE
+            u.username = :username AND
+            u.employee.id = :employeeId
             """)
     public boolean isOwner(@Param("username") String username, @Param("employeeId") UUID employeeId);
-
 
 }

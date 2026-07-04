@@ -1,13 +1,14 @@
 package com.myFullstackIbrahim.employee_managment.abstracts;
 
 import com.myFullstackIbrahim.employee_managment.dtos.DepartementCreate;
+import com.myFullstackIbrahim.employee_managment.dtos.PaginatedResponse;
 import com.myFullstackIbrahim.employee_managment.entities.Departement;
+import jakarta.servlet.http.HttpServletRequest;
 
-import java.util.List;
 import java.util.UUID;
 
 public interface DepartementService {
-    List<Departement> findAll();
+    PaginatedResponse<Departement> findAll(int page, int size, HttpServletRequest request);
 
     Departement createOne(DepartementCreate dep);
 

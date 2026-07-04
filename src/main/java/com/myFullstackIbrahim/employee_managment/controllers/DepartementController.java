@@ -2,16 +2,16 @@ package com.myFullstackIbrahim.employee_managment.controllers;
 
 import com.myFullstackIbrahim.employee_managment.abstracts.DepartementService;
 import com.myFullstackIbrahim.employee_managment.dtos.DepartementCreate;
+import com.myFullstackIbrahim.employee_managment.dtos.PaginatedResponse;
 import com.myFullstackIbrahim.employee_managment.entities.Departement;
 import com.myFullstackIbrahim.employee_managment.shared.GlobalResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -20,9 +20,13 @@ public class DepartementController {
     @Autowired
     DepartementService departementService;
 
-    @GetMapping("/")
-    public ResponseEntity<GlobalResponse<List<Departement>>> findAll() {
-        return new ResponseEntity<>(new GlobalResponse<>(new ArrayList<Departement>(departementService.findAll())), HttpStatus.OK);
+    @GetMapping
+    public ResponseEntity<GlobalResponse<PaginatedResponse<Departement>>> findAll(@RequestParam(defaultValue = "1") int page,
+                                                                                  @RequestParam(defaultValue = "3") int size,
+                                                                                  HttpServletRequest request
+    ) {
+        int zeroBased = page - 1;
+        return new ResponseEntity<>(new GlobalResponse<>(departementService.findAll(zeroBased, size, request)), HttpStatus.OK);
     }
 
     @GetMapping("/{depId}")

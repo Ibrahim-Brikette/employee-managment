@@ -3,15 +3,20 @@ package com.myFullstackIbrahim.employee_managment.services;
 import com.myFullstackIbrahim.employee_managment.abstracts.LeaveRequestService;
 import com.myFullstackIbrahim.employee_managment.dtos.LeaveRequestCreate;
 import com.myFullstackIbrahim.employee_managment.dtos.LeaveRequestUpdate;
+import com.myFullstackIbrahim.employee_managment.dtos.PaginatedResponse;
 import com.myFullstackIbrahim.employee_managment.entities.Employee;
 import com.myFullstackIbrahim.employee_managment.entities.LeaveRequest;
 import com.myFullstackIbrahim.employee_managment.repositories.EmployeeRepo;
 import com.myFullstackIbrahim.employee_managment.repositories.LeaveRequestRepo;
 import com.myFullstackIbrahim.employee_managment.shared.CustomResponseException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,7 +34,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
     }
 
     @Override
-    //@PreAuthorize("@securityUtils.isOwner(#employeeId)")
+    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwner(#employeeId)")
     public LeaveRequest createOne(LeaveRequestCreate leaveRequest, UUID employeeId) {
         LeaveRequest leaveRep = new LeaveRequest();
         leaveRep.setStartDate(leaveRequest.startDate());
@@ -51,7 +56,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
 
     }
 
-    // @PreAuthorize("@securityUtils.isOwner(#employeeId)")
+    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwner(#employeeId)")
     public LeaveRequest updateOne(UUID employeeId, UUID leaveId, LeaveRequestUpdate leaveRequest) {
         Employee employee = employeeRepo.findById(employeeId)
                 .orElseThrow(() -> CustomResponseException.ResourceNotFound("The emplyee with id" + employeeId + " is not found"));
@@ -64,15 +69,36 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
         return leaveReq;
     }
 
-    @Override
-    public List<LeaveRequest> findAll() {
-        return new ArrayList<LeaveRequest>(leaveRequestRepo.findAll());
+    public PaginatedResponse<LeaveRequest> findAll(int page, int size, HttpServletRequest request) {
+        int zeroBased = page - 1;
+        Pageable pageable = PageRequest.of(zeroBased, size);
+        Page<LeaveRequest> leaverequests = leaveRequestRepo.findAll(pageable);
+        String basedUrl = request.getRequestURL().toString();
+        return new PaginatedResponse(
+                leaverequests.getContent(),
+                leaverequests.getNumber(),
+                leaverequests.getTotalPages(),
+                leaverequests.getTotalElements(),
+                leaverequests.hasNext(),
+                leaverequests.hasPrevious(),
+                leaverequests.hasNext() ? String.format("%s?page=%d&size=%d", basedUrl, page + 1, size) : null,
+                leaverequests.hasPrevious() ? String.format("%s?page=%d&size=%d", basedUrl, page - 1, size) : null
+
+        );
+
     }
 
     @Override
 
-    //@PreAuthorize("@securityUtils.isOwner(#employeeId)")
+    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwner(#employeeId)")
     public List<LeaveRequest> findAllByEmployeeId(UUID employeeId) {
         return leaveRequestRepo.findAllByEmployeeId(employeeId);
     }
+
+    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwner(#employeeId)")
+    public LeaveRequest findALeaveRequest(UUID employeeId, UUID leaveId) {
+        return leaveRequestRepo.findByEmployeeIdAndId(employeeId, leaveId).orElseThrow(() -> CustomResponseException.ResourceNotFound("LeaveRequest with id " + leaveId + " not found"));
+
+    }
+
 }

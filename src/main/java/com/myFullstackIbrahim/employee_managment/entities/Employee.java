@@ -36,7 +36,7 @@ public class Employee {
     @Column(name = "email", nullable = false, length = 100, unique = true)
     private String email;
 
-    @Column(name = "phone_number", nullable = false, unique = true, length = 15)
+    @Column(name = "phone_number", nullable = false, unique = true, length = 8)
 
     private String phoneNumber;
 
@@ -50,11 +50,10 @@ public class Employee {
     @Column(name = "is_verified", columnDefinition = "BOOLEAN DEFAULT FALSE", nullable = false)
     private boolean isVerified;
 
-    @Column(name = "account_creation_token")
-    private String accountCreationToken;
+    private String token;
 
     //many employees to one departement
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     // bel eager bach ylawej 3leha ou yjibha
     // be LAZY just bch yjiblek e champ elli 3ndek elli houwa UUID
     @JoinColumn(name = "departement_id", nullable = false)

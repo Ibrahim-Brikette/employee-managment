@@ -11,8 +11,9 @@ public record SignupRequest(
         String username,
         @NotNull(message = "Password is required  !!!")
         @Size(min = 8, message = "  min size is 8")
-        String password,
-        @NotNull(message = "You have to choose an employee  !!!")
+        String password
+        ,
+//        @NotNull(message = "You have to choose an employee  !!!")
         UUID employeeId
 
 ) {

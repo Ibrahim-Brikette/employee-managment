@@ -3,8 +3,8 @@ package com.myFullstackIbrahim.employee_managment.abstracts;
 import com.myFullstackIbrahim.employee_managment.dtos.EmployeeCreate;
 import com.myFullstackIbrahim.employee_managment.dtos.EmployeeUpdate;
 import com.myFullstackIbrahim.employee_managment.entities.Employee;
+import org.springframework.data.domain.Page;
 
-import java.util.List;
 import java.util.UUID;
 
 public interface EmployeeService {
@@ -12,7 +12,7 @@ public interface EmployeeService {
 
     Employee findOne(UUID employeeId);
 
-    List<Employee> findAll();
+    Page<Employee> findAll(int page, int size);
 
     void deleteEmployee(UUID employeeId);
 

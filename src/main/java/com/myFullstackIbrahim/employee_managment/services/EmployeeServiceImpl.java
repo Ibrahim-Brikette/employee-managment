@@ -9,7 +9,14 @@ import com.myFullstackIbrahim.employee_managment.repositories.DepartementRepo;
 import com.myFullstackIbrahim.employee_managment.repositories.EmployeeRepo;
 import com.myFullstackIbrahim.employee_managment.shared.CustomResponseException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.mail.MailException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,19 +55,20 @@ public class EmployeeServiceImpl implements EmployeeService {
     */
 
     List<Employee> employees = new ArrayList<Employee>();
-
+    @Autowired
+    EmailService emailService;
     @Autowired
     private EmployeeRepo employeeRepo;
+
+
+    //    no need to injection because you already inject it in the @PreAuthorize
+//    @Autowired
+//    private SecurityUtils securityUtils;
     @Autowired
     private DepartementRepo departementRepo;
 
-//    no need to injection because you already inject it in the @PreAuthorize
-//    @Autowired
-//    private SecurityUtils securityUtils;
-
-
     @Override
-    //@PreAuthorize("@securityUtils.isOwner(#employeeId)")
+    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwner(#employeeId)")
     public Employee findOne(UUID employeeId) {
 
         // OLD VERSION:
@@ -71,23 +79,26 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
         return employee.get();
         */
-
+        System.out.println(employeeId);
         return employeeRepo.findById(employeeId)
                 .orElseThrow(() -> CustomResponseException.ResourceNotFound("Employee not found with id: " + employeeId));
 
     }
 
-    public List<Employee> findAll() {
-
+    @PreAuthorize("hasRole('ADMIN')")
+    public Page<Employee> findAll(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        //build in JPa
         // OLD VERSION:
         /*
         employees = employeeRepo.findAll();
         return employeeRepo.findAll();
         */
 
-        return employees = employeeRepo.findAll();
+        return employeeRepo.findAll(pageable);
     }
 
+    @Transactional
     public Employee createOne(EmployeeCreate employeeCreateDTO) {
 
         // SAME IN OLD VERSION (kept here for reference)
@@ -105,11 +116,13 @@ public class EmployeeServiceImpl implements EmployeeService {
         */
 
         Employee employee = new Employee();
-        System.out.println("employeeCreateDTO.departement()");
-        System.out.println(employeeCreateDTO.departement());
         Departement departement = departementRepo.findById(employeeCreateDTO.departement())
-                .orElseThrow(() -> CustomResponseException.ResourceNotFound("dpartement with id" + employeeCreateDTO.departement() + " not found"));
-        System.out.println(departement);
+                .orElseThrow(() -> CustomResponseException.ResourceNotFound("departement with id" + employeeCreateDTO.departement() + " not found"));
+
+        String token = UUID.randomUUID().toString();
+        employee.setVerified(false);
+        employee.setToken(token);
+
         employee.setDepartmentId(departement);
         employee.setFirstName(employeeCreateDTO.firstName());
         employee.setLastName(employeeCreateDTO.lastName());
@@ -118,7 +131,22 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setPhoneNumber(employeeCreateDTO.phoneNumber());
         employee.setHireDate(employeeCreateDTO.hireDate());
         employee.setDepartmentId(departement);
-        employeeRepo.save(employee);
+        try {
+
+            employeeRepo.save(employee);
+            emailService.sendAccountCreationEmail(employee.getEmail(), token);
+        } catch (DataIntegrityViolationException e) {
+
+            throw CustomResponseException.BadRequest(
+                    "Employee email already exists");
+
+        } catch (MailException e) {
+
+            throw CustomResponseException.InternalServerError(
+                    "Employee created but email sending failed");
+
+        }
+
         return employee;
     }
 
@@ -138,7 +166,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-//    @PreAuthorize("@securityUtils.isOwner(#employeeId)")
+    @PreAuthorize("hasRole('ADMIN') or @securityUtils.isOwner(#employeeId)")
     public Employee updateEmployee(UUID employeeId, EmployeeUpdate employee) {
 
         // OLD VERSION:
@@ -164,3 +192,55 @@ public class EmployeeServiceImpl implements EmployeeService {
         return employeeOptinal;
     }
 }
+//
+//5. Same function WITHOUT @Transactional
+//
+//Now you must manually manage rollback.
+//
+//public Employee createOne(EmployeeCreate dto) {
+//
+//    Departement dep = departementRepo.findById(dto.departement())
+//            .orElseThrow(() ->
+//                    CustomResponseException.ResourceNotFound(
+//                            "Department not found"));
+//
+//    Employee employee = new Employee();
+//
+//    employee.setVerified(false);
+//    employee.setToken(UUID.randomUUID().toString());
+//
+//    employee.setDepartmentId(dep);
+//    employee.setFirstName(dto.firstName());
+//    employee.setLastName(dto.lastName());
+//    employee.setEmail(dto.email());
+//    employee.setPosition(dto.position());
+//    employee.setPhoneNumber(dto.phoneNumber());
+//    employee.setHireDate(dto.hireDate());
+//
+//    try {
+//
+//        employee = employeeRepo.save(employee);
+//
+//        emailService.sendAccountCreationEmail(
+//                employee.getEmail(),
+//                employee.getToken());
+//
+//        return employee;
+//
+//    } catch (MailException e) {
+//
+//        // manual compensation
+//        employeeRepo.delete(employee);
+//
+//        throw CustomResponseException.InternalServerError(
+//                "Account creation email could not be sent");
+//    }
+//}
+//Drawbacks
+//
+//Without @Transactional:
+//
+//You must manually undo operations.
+//If deletion fails, database becomes inconsistent.
+//More code.
+//Error-prone.

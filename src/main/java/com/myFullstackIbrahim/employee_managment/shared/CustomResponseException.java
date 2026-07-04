@@ -24,4 +24,10 @@ public class CustomResponseException extends RuntimeException {
     public static CustomResponseException Forbidden(String message) {
         return new CustomResponseException(403, message);
     }
+
+    public static CustomResponseException InternalServerError(String message) {
+        return new CustomResponseException(500, message);
+        //Yes, 500 Internal Server Error is generally appropriate
+        // when email sending fails because it is an unexpected server-side problem.
+    }
 }

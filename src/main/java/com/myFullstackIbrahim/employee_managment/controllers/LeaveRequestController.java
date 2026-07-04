@@ -1,14 +1,15 @@
 package com.myFullstackIbrahim.employee_managment.controllers;
 
+import com.myFullstackIbrahim.employee_managment.dtos.PaginatedResponse;
 import com.myFullstackIbrahim.employee_managment.entities.LeaveRequest;
 import com.myFullstackIbrahim.employee_managment.services.LeaveRequestServiceImpl;
 import com.myFullstackIbrahim.employee_managment.shared.GlobalResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -18,9 +19,12 @@ public class LeaveRequestController {
     @Autowired
     LeaveRequestServiceImpl leaveRequestService;
 
-    @GetMapping("/")
-    public ResponseEntity<GlobalResponse<List<LeaveRequest>>> findAll() {
-        return new ResponseEntity<>(new GlobalResponse<>(leaveRequestService.findAll()), HttpStatus.OK);
+    @GetMapping
+    public ResponseEntity<GlobalResponse<PaginatedResponse<LeaveRequest>>> findAll(@RequestParam(defaultValue = "1") int page,
+                                                                                   @RequestParam(defaultValue = "2") int size,
+                                                                                   HttpServletRequest request) {
+
+        return new ResponseEntity<>(new GlobalResponse<>(leaveRequestService.findAll(page, size, request)), HttpStatus.OK);
     }
 
     @GetMapping("/{leaverequestId}")
