@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,6 +23,7 @@ import java.util.UUID;
 //is the source of your endpoints
 
 @RequestMapping("/employees")
+@Tag(name = "Employees", description = "Employees and their leave requests")
 public class EmployeeController {
     //1. Shorter and cleaner initialization
     private final EmployeeService employeeService;
@@ -44,6 +47,7 @@ public class EmployeeController {
 
     }
 
+    @Operation(summary = "List employees (paginated)", description = "page is 1-based.")
     @GetMapping
     public ResponseEntity<GlobalResponse<PaginatedResponse<Employee>>> findAll(
             @RequestParam(defaultValue = "1") int page,
@@ -92,12 +96,14 @@ public class EmployeeController {
     //Terminal operations, such as Stream.forEach or IntStream.sum, may traverse the stream to produce a result or a side-effect.
     // After the terminal operation is performed, the stream pipeline is considered consumed,
     // and can no longer be used; if you need to traverse the same data source again, you must return to the data source to get a new stream. In almost all cases, terminal operations are eager, completing their traversal of the data source and processing of the pipeline before returning. Only the terminal operations iterator() and spliterator() are not; these are provided as an "escape hatch" to enable arbitrary client-controlled pipeline traversals in the event that the existing operations are not sufficient to the task.
+    @Operation(summary = "Get one employee")
     @GetMapping("/{employeeId}")
     public ResponseEntity<GlobalResponse<Employee>> findOne(@PathVariable UUID employeeId) {
         return new ResponseEntity<>(new GlobalResponse<>(employeeService.findOne(employeeId)), HttpStatus.OK);
     }
 
     //The first service provider or empty Optional if no service providers are located
+    @Operation(summary = "Create an employee")
     @PostMapping
     public ResponseEntity<GlobalResponse<Employee>> createOne(@RequestBody @Valid EmployeeCreate employee) {
 //        employee.setId(UUID.randomUUID());
@@ -109,6 +115,7 @@ public class EmployeeController {
 
     }
 
+    @Operation(summary = "Delete an employee", description = "ADMIN only.")
     @DeleteMapping("/{employeeId}")
     public ResponseEntity<Void> deleteEmployee(@PathVariable UUID employeeId) {
 //        if (!employees.stream().filter(emp -> emp.getId().equals(employeeId)).findFirst().isPresent()) {
@@ -119,6 +126,7 @@ public class EmployeeController {
 
     }
 
+    @Operation(summary = "Update an employee")
     @PutMapping("/{employeeId}")
     public ResponseEntity<GlobalResponse<Employee>> updateEmployee(@PathVariable UUID employeeId, @RequestBody @Valid EmployeeUpdate employee) {
 //        Employee employeeOptinal = employees.stream().filter(emp -> emp.getId().equals(employeeId)).findFirst().orElseThrow(() -> CustomResponseException.ResourceNotFound("Employee with id " + employeeId + " not found"));
@@ -134,6 +142,7 @@ public class EmployeeController {
     }
 
 
+    @Operation(summary = "Create a leave request for an employee")
     @PostMapping("/{employeeId}/leave-request")
     public ResponseEntity<GlobalResponse<LeaveRequest>> createLeaveRequest
             (@RequestBody @Valid LeaveRequestCreate leaveRequest, @PathVariable UUID employeeId) {
@@ -141,16 +150,19 @@ public class EmployeeController {
         return new ResponseEntity<>(new GlobalResponse<>(leaveRequestService.createOne(leaveRequest, employee.getId())), HttpStatus.OK);
     }
 
+    @Operation(summary = "Update an employee's leave request")
     @PutMapping("/{employeeId}/leave-request/{leaveId}")
     public ResponseEntity<GlobalResponse<LeaveRequest>> updateLeaveRequest(@RequestBody @Valid LeaveRequestUpdate leaveRequest, @PathVariable UUID employeeId, @PathVariable UUID leaveId) {
         return new ResponseEntity<>(new GlobalResponse<>(leaveRequestService.updateOne(employeeId, leaveId, leaveRequest)), HttpStatus.OK);
     }
 
+    @Operation(summary = "List an employee's leave requests")
     @GetMapping("/{employeeId}/leave-requests")
     public ResponseEntity<GlobalResponse<List<LeaveRequest>>> findAllLeaveRequest(@PathVariable UUID employeeId) {
         return new ResponseEntity<>(new GlobalResponse<>(leaveRequestService.findAllByEmployeeId(employeeId)), HttpStatus.OK);
     }
 
+    @Operation(summary = "Get one leave request of an employee")
     @GetMapping("/{employeeId}/leave-requests/{leaveId}")
     public ResponseEntity<GlobalResponse<LeaveRequest>> findALeaveRequest(@PathVariable UUID employeeId, @PathVariable UUID leaveId) {
         LeaveRequest leaveRequest = leaveRequestService.findALeaveRequest(employeeId, leaveId);

@@ -64,9 +64,14 @@ public class SecurityConfig {
                                     "/auth/signup",
                                     "/auth/login",
                                     "/auth/forgot-password",
-                                    "/auth/reset-password"
-
-
+                                    "/auth/reset-password",
+                                    "/auth/refresh",  // credential is the HttpOnly cookie, not a JWT
+                                    "/auth/logout",   // access token may be expired at logout time
+                                    // Swagger UI + OpenAPI spec (springdoc)
+                                    "/swagger-ui.html",
+                                    "/swagger-ui/**",
+                                    "/v3/api-docs",
+                                    "/v3/api-docs/**"
                             ).permitAll()
 //                            🔥 Why it crashes
 //
@@ -95,6 +100,8 @@ public class SecurityConfig {
                             .requestMatchers(HttpMethod.GET, "/employees/{employeeId}/leave-requests").hasAnyRole("ADMIN", "USER")
                             .requestMatchers(HttpMethod.GET, "/employees/{employeeId}/leave-requests/{leaveId}").hasAnyRole("ADMIN", "USER")
                             .requestMatchers(HttpMethod.PUT, "/employees/{employeeId}/leave-requests/{leaveId}").hasAnyRole("ADMIN", "USER")
+                            // account management (admin only — enforced again by @PreAuthorize in the controller)
+                            .requestMatchers("/accounts/**").hasRole("ADMIN")
 
 // those two lignes are like anomaly even when the url is not mentionned in the list it gives back data wich is BIZARE
                             .anyRequest()

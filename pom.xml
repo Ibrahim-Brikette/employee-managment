@@ -110,6 +110,14 @@
         </dependency>
 
 
+        <!-- Swagger / OpenAPI docs (springdoc 3.0.x targets Spring Boot 4.0.x) -->
+        <!-- UI: http://localhost:8080/swagger-ui.html  |  JSON: http://localhost:8080/v3/api-docs -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.0.3</version>
+        </dependency>
+
         <!-- Source: https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-mail -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

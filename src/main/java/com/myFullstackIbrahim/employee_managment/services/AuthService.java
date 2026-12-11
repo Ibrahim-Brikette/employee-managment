@@ -4,10 +4,7 @@ package com.myFullstackIbrahim.employee_managment.services;
 //import com.myFullstackIbrahim.employee_managment.config.JwtHelper;
 
 import com.myFullstackIbrahim.employee_managment.config.JwtHelper;
-import com.myFullstackIbrahim.employee_managment.dtos.LoginRequest;
-import com.myFullstackIbrahim.employee_managment.dtos.ResetPasword;
-import com.myFullstackIbrahim.employee_managment.dtos.ResetPaswordRequest;
-import com.myFullstackIbrahim.employee_managment.dtos.SignupRequest;
+import com.myFullstackIbrahim.employee_managment.dtos.*;
 import com.myFullstackIbrahim.employee_managment.entities.Employee;
 import com.myFullstackIbrahim.employee_managment.entities.PasswordResetToken;
 import com.myFullstackIbrahim.employee_managment.entities.UserAccount;
@@ -24,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -60,6 +58,8 @@ public class AuthService /*implements UserAccountService , UserDetailsService*/ 
     private EmailService emailService;
     @Autowired
     private PasswordResetRepo passwordResetRepo;
+    @Autowired
+    private RefreshTokenService refreshTokenService;
 
     public UserAccount findOne(UUID userId) {
         return userAccountRepo.findById(userId)
@@ -104,13 +104,25 @@ public class AuthService /*implements UserAccountService , UserDetailsService*/ 
         return userAccountRepo.findAll();
     }
 
-    public void deleteOne(UUID userId) {
+    public void deleteOne(UUID targetUserId, String currentUsername) {
+        UserAccount target = userAccountRepo.findById(targetUserId)
+                .orElseThrow(() -> CustomResponseException.ResourceNotFound("User not found with id: " + targetUserId));
+        if (target.getUsername().equals(currentUsername)) {
+            throw CustomResponseException.Forbidden("You cannot delete your own account");
+        }
+        userAccountRepo.delete(target);
+    }
 
+    public UserAccount updateRole(UUID targetUserId, String newRole) {
+        UserAccount target = userAccountRepo.findById(targetUserId)
+                .orElseThrow(() -> CustomResponseException.ResourceNotFound("User not found with id: " + targetUserId));
+        target.setRole(newRole);
+        return userAccountRepo.save(target);
     }
 
     /// first login without email sender
 
-    public String login(LoginRequest loginRequest) {
+    public LoginResponse login(LoginRequest loginRequest) throws NoSuchAlgorithmException {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         loginRequest.username(),
@@ -123,8 +135,30 @@ public class AuthService /*implements UserAccountService , UserDetailsService*/ 
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("role", user.getRole());
-        return jwtHelper.generateToken(claims, user);
+        String accessToken = jwtHelper.generateToken(claims, user);
+        String rawRefreshToken = refreshTokenService.generateRefreshToken(user);
+        return new LoginResponse(accessToken, rawRefreshToken);
+    }
 
+    public void logout(String rawToken) throws NoSuchAlgorithmException {
+        refreshTokenService.revokeRefreshToken(rawToken);
+    }
+
+    public LoginResponse refresh(String rawToken) throws NoSuchAlgorithmException {
+        if (!refreshTokenService.isValidRefreshToken(rawToken)) {
+            throw CustomResponseException.Forbidden("Invalid or expired refresh token");
+        }
+        UserAccount user = refreshTokenService.getUserByRawToken(rawToken);
+        // Option A — delete immediately, DB stays clean, no audit trail
+        // refreshTokenService.deleteRefreshToken(rawToken);
+        // Option B — revoke only, scheduled job at 2 AM cleans up revoked/expired rows
+        refreshTokenService.revokeRefreshToken(rawToken);
+        String newRawRefreshToken = refreshTokenService.generateRefreshToken(user);
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", user.getId());
+        claims.put("role", user.getRole());
+        String accessToken = jwtHelper.generateToken(claims, user);
+        return new LoginResponse(accessToken, newRawRefreshToken);
     }
 
     @Transactional

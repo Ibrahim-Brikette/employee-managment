@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 
 @ControllerAdvice
@@ -32,6 +33,12 @@ public class GlobaleExceptionResponse {
                 .toList();
         return new ResponseEntity<>(new GlobalResponse<>(errors), HttpStatus.BAD_REQUEST);
 
+    }
+
+    @ExceptionHandler(NoSuchAlgorithmException.class)
+    public ResponseEntity<GlobalResponse<?>> handleNoSuchAlgorithmException(NoSuchAlgorithmException ex) {
+        var errors = List.of(new GlobalResponse.ErrorItem("Cryptographic algorithm not supported: " + ex.getMessage()));
+        return new ResponseEntity<>(new GlobalResponse<>(errors), HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
 

@@ -150,6 +150,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         return employee;
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteEmployee(UUID employeeId) {
 
         // OLD VERSION:
@@ -188,6 +189,11 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeOptinal.setLastName(employee.lastName());
         employeeOptinal.setPhoneNumber(employee.phoneNumber());
         employeeOptinal.setPosition(employee.position());
+        if (employee.departement() != null) {
+            Departement departement = departementRepo.findById(employee.departement())
+                    .orElseThrow(() -> CustomResponseException.ResourceNotFound("Department not found with id: " + employee.departement()));
+            employeeOptinal.setDepartmentId(departement);
+        }
         employeeRepo.save(employeeOptinal);
         return employeeOptinal;
     }

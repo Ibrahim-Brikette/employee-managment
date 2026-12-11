@@ -24,6 +24,7 @@ public class Employee {
     @Id
     @GeneratedValue(generator = "UUID")
     @UuidGenerator
+    @Column(nullable = false, updatable = false)
     private UUID id;
 
     @Column(name = "first_name", nullable = false, length = 100)

@@ -1,5 +1,6 @@
 package com.myFullstackIbrahim.employee_managment.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -7,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
@@ -26,6 +28,7 @@ public class UserAccount implements UserDetails {
     private UUID id;
     @Column(name = "user_name", unique = true, nullable = false)
     private String username;
+    @JsonIgnore
     @Column(name = "password", nullable = false)
     private String password;
     @Column(name = "role", nullable = false, length = 50)
@@ -35,8 +38,10 @@ public class UserAccount implements UserDetails {
     @JoinColumn(name = "employee_id", unique = true, nullable = false)
     private Employee employee;
 
+    @JsonIgnore
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        // hasRole('ADMIN') checks for the authority "ROLE_ADMIN"
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role));
     }
 }

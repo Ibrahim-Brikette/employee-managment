@@ -9,10 +9,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.*;
 import java.util.function.Function;
 
 //
@@ -41,8 +41,14 @@ import java.util.function.Function;
 //✔ You extract claims using functions like Claims::getSubject
 @Component
 public class JwtHelper {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     @Value("${jwt.secret}")
     private String JWT_SECRET;
+
+    private SecretKey getSignInKey() {
+        byte[] keyBytes = Decoders.BASE64.decode(JWT_SECRET);
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
 
     private Claims extractAllClaims(String token) {
         return Jwts
@@ -61,6 +67,11 @@ public class JwtHelper {
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
+
+    public String extractRole(String token) {
+        return extractClaim(token, claims -> claims.get("role", String.class));
+    }
+
 
     //    short answer: ❌ not ideal — it’s incomplete and potentially unsafe
 //
@@ -88,9 +99,24 @@ public class JwtHelper {
                 .claims(extraClaims)
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 6))
+//                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 6))
+                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 15))
                 .signWith(getSignInKey())
                 .compact();
+    }
+
+    public String refreshToeknGenerator() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
+    }
+
+    public String hashRefreshToken(String token) throws NoSuchAlgorithmException {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        return HexFormat.of().formatHex(
+                digest.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+        );
     }
 
 //    //    ✅ 2. Get a CUSTOM claim (like role)
@@ -119,8 +145,5 @@ public class JwtHelper {
 //
 //    Input: Claims
 //    Output: T (anything: String, Date, etc.)
-    private SecretKey getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(JWT_SECRET);
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
+
 }
